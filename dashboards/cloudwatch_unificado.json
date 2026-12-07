@@ -1,0 +1,89 @@
+{
+    "widgets": [
+        {
+            "type": "log",
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 7,
+            "properties": {
+                "query": "SOURCE '/sre-lab/transacciones' | fields @timestamp, level, endpoint, status_code | filter level = \"ERROR\" | stats count(*) as errores by bin(1m)",
+                "region": "us-east-1",
+                "title": "Errores HTTP 5xx por minuto (Logs Insights)",
+                "view": "timeSeries"
+            }
+        },
+        {
+            "type": "metric",
+            "x": 12,
+            "y": 0,
+            "width": 12,
+            "height": 7,
+            "properties": {
+                "annotations": {
+                    "horizontal": [
+                        {
+                            "color": "#d62728",
+                            "label": "Umbral SLO 1% (12/min)",
+                            "value": 12
+                        }
+                    ]
+                },
+                "metrics": [
+                    [ "SRELab/Incidente", "EventosIncidente", { "label": "Eventos ERROR/min", "period": 60, "stat": "Sum" } ]
+                ],
+                "region": "us-east-1",
+                "title": "Métrica Personalizada: EventosIncidente (Umbral SLO = 12/min)",
+                "view": "timeSeries",
+                "yAxis": {
+                    "left": {
+                        "label": "Eventos / minuto",
+                        "min": 0
+                    }
+                }
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 7,
+            "width": 16,
+            "height": 7,
+            "properties": {
+                "metrics": [
+                    [ "SRELab/BusinessAPI", "ApiErrors", "Rubro", "Clinica", "Endpoint", "/api/auth", { "period": 60, "stat": "Sum", "yAxis": "left" } ],
+                    [ "SRELab/BusinessAPI", "ApiErrors", "Rubro", "Clinica", "Endpoint", "/api/triage", { "period": 60, "stat": "Sum", "yAxis": "left" } ],
+                    [ "SRELab/BusinessAPI", "ApiAvailability", "Rubro", "Clinica", "Endpoint", "/api/auth", { "period": 60, "stat": "Average", "yAxis": "left" } ],
+                    [ "SRELab/BusinessAPI", "ApiAvailability", "Rubro", "Clinica", "Endpoint", "/api/triage", { "period": 60, "stat": "Average", "yAxis": "left" } ],
+                    [ "SRELab/BusinessAPI", "ApiLatency", "Rubro", "Clinica", "Endpoint", "/api/auth", { "period": 60, "stat": "Average", "yAxis": "right" } ],
+                    [ "SRELab/BusinessAPI", "ApiLatency", "Rubro", "Clinica", "Endpoint", "/api/triage", { "period": 60, "stat": "Average", "yAxis": "right" } ]
+                ],
+                "region": "us-east-1",
+                "title": "BusinessAPI - Clínica NovaSalud (Latencia, Errores y Disponibilidad)",
+                "view": "timeSeries",
+                "yAxis": {
+                    "left": {
+                        "label": "Errores (Count) / Disponibilidad (%)"
+                    },
+                    "right": {
+                        "label": "Latencia (ms)"
+                    }
+                }
+            }
+        },
+        {
+            "type": "alarm",
+            "x": 16,
+            "y": 7,
+            "width": 8,
+            "height": 7,
+            "properties": {
+                "alarms": [
+                    "arn:aws:cloudwatch:us-east-1:874445265278:alarm:alarma-errores-incidente-eft",
+                    "arn:aws:cloudwatch:us-east-1:874445265278:alarm:alarma-costo-eft"
+                ],
+                "title": "Estado de Alarmas (Operativa y FinOps)"
+            }
+        }
+    ]
+}

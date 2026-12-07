@@ -1,0 +1,12 @@
+﻿# Python / entornos locales
+__pycache__/
+*.pyc
+venv*/
+.venv/
+
+# Logs, temporales y credenciales
+*.log
+*.tmp
+*.pem
+*.key
+.env

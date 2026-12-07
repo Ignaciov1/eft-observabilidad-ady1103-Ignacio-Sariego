@@ -10,13 +10,19 @@
     },
     "metrics_collected": {
       "mem": {
-        "measurement": ["mem_used_percent"],
+        "measurement": [
+          "mem_used_percent"
+        ],
         "metrics_collection_interval": 60
       },
       "disk": {
-        "measurement": ["used_percent"],
+        "measurement": [
+          "used_percent"
+        ],
         "metrics_collection_interval": 60,
-        "resources": ["/"]
+        "resources": [
+          "/"
+        ]
       }
     }
   },
@@ -25,7 +31,7 @@
       "files": {
         "collect_list": [
           {
-            "file_path": "RUTA_ABSOLUTA_AL_LOG",
+            "file_path": "/home/ubuntu/eft-observabilidad-ady1103-Ignacio-Sariego/sre_transactions.log",
             "log_group_name": "/sre-lab/transacciones",
             "log_stream_name": "{instance_id}",
             "retention_in_days": 7

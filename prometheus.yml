@@ -1,20 +1,43 @@
-# prometheus.yml · EFT
-# Configuración base. Cada job indica de dónde Prometheus recolecta métricas.
-# Puedes añadir comentarios y jobs, pero mantén la indentación de dos espacios.
+# ==============================================================================
+# prometheus.yml - Configuración de recolección de telemetría (EFT ADY1103)
+# Empresa: Clínica NovaSalud (Rubro: Clinica)
+# Responsable: Ignacio David Sariego Sepúlveda
+# Propósito: Configurar la ingesta periódica (scraping) de métricas del propio
+#            servidor Prometheus y del simulador/exporter de la aplicación.
+# ==============================================================================
 
+# Bloque global con los parámetros por defecto aplicables a todos los jobs.
 global:
-  scrape_interval: 15s       # cada cuánto se recolectan las métricas
-  evaluation_interval: 15s   # cada cuánto se evalúan las reglas
+  # Frecuencia de recolección (scraping): 15 segundos para lograr alta
+  # resolución temporal y detectar el incidente de 8 minutos en su fase inicial
+  # (rampa de 120 s), reduciendo el tiempo de detección frente a ventanas de 60 s.
+  scrape_interval: 15s
 
+  # Frecuencia con la que Prometheus evalúa reglas de alerta o grabación
+  # internas; se alinea a 15 s para mantener coherencia con el scrape_interval.
+  evaluation_interval: 15s
+
+# Lista de orígenes de datos (targets) desde donde Prometheus extrae métricas.
 scrape_configs:
-  # Prometheus se monitorea a sí mismo.
+  # Job 1: Automonitoreo del servidor Prometheus para verificar la salud del
+  # propio sistema de observabilidad (disponibilidad, memoria TSDB y scrapes).
   - job_name: "prometheus"
+    # Configuración estática de destinos (no requiere service discovery dinámico
+    # al operar sobre un nodo EC2 único en el entorno de laboratorio).
     static_configs:
+      # Endpoint local de Prometheus accesible vía localhost gracias a que el
+      # contenedor corre con network_mode: host en docker-compose.yml.
       - targets: ["localhost:9090"]
 
-  # Simulador de incidente de la EFT (simulador_incidente_eft.py), que actúa como exporter propio.
-  # Debe estar corriendo para que aparezca en UP. Las métricas de la instancia EC2 van por CloudWatch.
+  # Job 2: Recolección de telemetría de infraestructura del proceso y negocio
+  # expuesta por el script simulador_incidente_eft.py (exporter HTTP propio).
+  # Nota: CPU, memoria y disco del host EC2 se recolectan por AWS CloudWatch.
   - job_name: "simulador_negocio"
+    # Ruta HTTP estándar donde el exporter publica las series temporales en
+    # formato de texto plano compatible con OpenMetrics/Prometheus.
     metrics_path: /metrics
+    # Definición estática del target local del simulador.
     static_configs:
+      # Puerto 8000 en la interfaz loopback del host EC2; el target se mantiene
+      # en estado UP mientras simulador_incidente_eft.py esté en ejecución.
       - targets: ["localhost:8000"]

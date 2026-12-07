@@ -1,33 +1,69 @@
-# docker-compose.yml · EFT
-# network_mode: host hace que Prometheus y Grafana usen la red de la instancia EC2.
-# Así Prometheus alcanza el simulador en localhost:8000 y Grafana alcanza Prometheus en localhost:9090.
-# Por eso no se usa la sección "ports".
+# ==============================================================================
+# docker-compose.yml - Orquestación del stack Prometheus + Grafana (EFT ADY1103)
+# Empresa: Clínica NovaSalud (Rubro: Clinica)
+# Responsable: Ignacio David Sariego Sepúlveda
+# Propósito: Desplegar de forma reproducible y persistente el stack de
+#            observabilidad open-source sobre la instancia EC2 de monitoreo.
+# ==============================================================================
 
+# Definición de los contenedores (servicios) que componen el stack local.
 services:
+  # Servicio 1: Motor de base de datos de series temporales (TSDB) y recolector.
   prometheus:
+    # Imagen oficial con versión fija (v2.45.0) para garantizar reproducibilidad
+    # del entorno y evitar cambios inesperados de configuración o API.
     image: prom/prometheus:v2.45.0
+    # Nombre explícito del contenedor para facilitar auditoría y logs (docker ps).
     container_name: prometheus
+    # Comparte la pila de red de la instancia EC2; permite que Prometheus haga
+    # scraping directo a localhost:8000 (simulador) y exponga el puerto 9090
+    # sin traducción NAT ni definición manual de bloque "ports".
     network_mode: host
+    # Argumentos explícitos de arranque del binario de Prometheus.
     command:
+      # Ruta interna del archivo de configuración montado desde el host EC2.
       - --config.file=/etc/prometheus/prometheus.yml
+      # Directorio interno donde Prometheus almacena los bloques de la TSDB.
       - --storage.tsdb.path=/prometheus
-      # Rotación de datos: Prometheus borra datos con más de 15 días.
+      # Política de rotación y retención de datos (IL 2.1): purga automática de
+      # métricas con más de 15 días para controlar el consumo del volumen EBS.
       - --storage.tsdb.retention.time=15d
+    # Volúmenes montados para separar configuración inmutable y datos persistentes.
     volumes:
+      # Montaje en modo solo lectura (:ro) de prometheus.yml bajo principio de
+      # mínimo privilegio, impidiendo modificaciones accidentales desde el contenedor.
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Volumen administrado por Docker para conservar las series temporales tras
+      # reinicios del contenedor o de la instancia EC2.
       - prometheus_data:/prometheus
+    # Política de reinicio automático ante fallos o reinicios del sistema operativo,
+    # deteniéndose únicamente si el administrador ejecuta un stop explícito.
     restart: unless-stopped
 
+  # Servicio 2: Plataforma de visualización unificada y alertas visuales.
   grafana:
+    # Imagen oficial fijada en la versión 10.0.3 para compatibilidad garantizada
+    # con el formato JSON de los dashboards y el conector de AWS CloudWatch.
     image: grafana/grafana:10.0.3
+    # Nombre explícito del contenedor para administración y diagnóstico.
     container_name: grafana
+    # Comparte la red del host EC2 para consultar a Prometheus en localhost:9090
+    # y publicar la interfaz web directamente en el puerto 3000 de la instancia.
     network_mode: host
+    # Define el orden de arranque para asegurar que Prometheus inicie antes de
+    # que Grafana intente cargar el datasource local.
     depends_on:
       - prometheus
+    # Volumen persistente que resguarda la base de datos SQLite de Grafana
+    # (dashboards, datasources configurados, usuarios y reglas de alerta).
     volumes:
       - grafana_data:/var/lib/grafana
+    # Mantiene la disponibilidad de Grafana tras reinicios de la instancia EC2.
     restart: unless-stopped
 
+# Declaración de volúmenes nombrados gestionados por Docker en el disco EBS.
 volumes:
+  # Almacenamiento persistente para la base de datos de series temporales TSDB.
   prometheus_data:
+  # Almacenamiento persistente para configuración y dashboards de Grafana.
   grafana_data:
