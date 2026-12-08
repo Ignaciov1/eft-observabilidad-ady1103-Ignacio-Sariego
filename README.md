@@ -9,18 +9,14 @@
 
 ## 1. Declaración de uso de IA
 
-En el desarrollo de esta Evaluación Final Transversal se utilizó inteligencia artificial generativa como asistente técnico y de redacción, manteniendo validación empírica directa sobre todos los despliegues, métricas, capturas y cálculos entregados:
+En el desarrollo de esta Evaluación Final Transversal se utilizó inteligencia artificial generativa únicamente como apoyo puntual en tareas técnicas acotadas, manteniendo el diseño, despliegue y validación empírica de forma directa sobre el entorno de laboratorio:
 
 * **Herramienta utilizada:** Google Gemini.
-* **Propósito:** Revisión de estructura del informe frente a los 16 indicadores de la pauta, optimización de consultas PromQL, validación de umbrales de semaforización en Grafana y apoyo en la documentación comentada de configuraciones (`prometheus.yml`, `docker-compose.yml` y tabla explicativa de `agente.json`) y análisis financiero FinOps.
+* **Propósito:** Apoyo exclusivo en la optimización de consultas PromQL, la documentación comentada de los archivos de configuración (`prometheus.yml`, `docker-compose.yml` y la tabla explicativa de `agente.json`) y la verificación de cálculos de costos, ROI y proyecciones financieras FinOps.
 * **Prompts representativos utilizados:**
-  1. *"Valida la correlación entre las señales tempranas de infraestructura (descriptores de archivo, hilos, latencia p95) y los errores HTTP 5xx del post-mortem para definir umbrales de alerta alineados al SLO de 1 %."*
-  2. *"Revisa las capturas de los dashboards de Infraestructura, Negocio y Costos FinOps en Grafana para verificar que los umbrales estén en modo Absolute y coincidan con los SLA/SLO definidos."*
-  3. *"Comenta línea por línea `prometheus.yml` y `docker-compose.yml` explicando la lógica técnica de cada parámetro de retención, red y recolección."*
-  4. *"Calcula el costo mensual teórico del entorno de observabilidad en `us-east-1` con una instancia `t3.small` y contrástalo con las pérdidas anuales del rubro Clinica y una medida concreta de optimización en Desarrollo."*
-
----
-
+  1. *"Optimiza tres consultas PromQL para monitorear descriptores de archivo abiertos, latencia p95 por endpoint y porcentaje de errores HTTP 5xx del rubro Clinica."*
+  2. *"Comenta línea por línea `prometheus.yml` y `docker-compose.yml` explicando la lógica técnica de cada ajuste, y redacta la tabla explicativa de claves para `agente.json`."*
+  3. *"Verifica los cálculos de costo mensual y anual del entorno de observabilidad en `us-east-1` con una instancia `t3.small`, su contraste frente a las pérdidas anuales del rubro Clinica y el ahorro mensual estimado por apagado programado en Desarrollo."*
 ## 2. Introducción
 
 **Clínica NovaSalud** es una institución prestadora de servicios de salud ambulatoria y de urgencia (`Rubro: Clinica`) cuya operación diaria depende de una plataforma transaccional crítica que gestiona la **autenticación de pacientes y personal clínico (`/api/auth`)** y el **triage y registro de atenciones (`/api/triage`)**, integrándose en tiempo real con un proveedor externo de autorizaciones médicas y previsionales.
@@ -84,7 +80,7 @@ Simulador de incidente EFT (simulador_incidente_eft.py · Rubro: Clinica)
    │                                             ├── Dashboard Infraestructura (Proceso + Host EC2)
    │                                             ├── Dashboard Negocio (Disponibilidad y Fallos)
    │                                             ├── Dashboard Costos FinOps ◄── CloudWatch (FinOpsLab/Costos)
-   │                                             └── Alerta visual en estado Firing (> 5 % fallos)
+   │                                             └── Alerta visual en estado Firing (> 1 % fallos; crítico rojo > 5 %)
    ├──► sre_transactions.log ──► CloudWatch Agent ──► Log Group /sre-lab/transacciones (retención 7d)
    │                               ├──► Filtro métrico (errores-5xx-eft)
    │                               │      └──► SRELab/Incidente :: EventosIncidente
@@ -111,7 +107,7 @@ Gobierno FinOps: Etiquetas estandarizadas (Project, Rubro, Environment, Owner) e
 
 ---
 
-### 6.1 Métricas de infraestructura
+### 5.1 Métricas de infraestructura
 
 La recolección de infraestructura combina dos fuentes complementarias configuradas en [`docker-compose.yml`](docker-compose.yml) y [`prometheus.yml`](prometheus.yml) (ambos comentados línea por línea con la lógica de red, volúmenes y retención de 15 días):
 
@@ -148,7 +144,7 @@ La recolección de infraestructura combina dos fuentes complementarias configura
 
 ---
 
-### 6.2 Instrumentación, logs y trazabilidad en AWS
+### 5.2 Instrumentación, logs y trazabilidad en AWS
 
 El servicio transaccional simulado escribe cada evento en formato JSON en `/home/ubuntu/eft-observabilidad-ady1103-Ignacio-Sariego/sre_transactions.log` y publica métricas de negocio (`ApiErrors`, `ApiAvailability`, `ApiLatency`) hacia `SRELab/BusinessAPI`. Por su parte, `inyector_telemetria_finops.py` registra 13 días de telemetría horaria en `FinOpsLab/Costos` (`UnblendedCost`) segmentada por `Rubro`, `Environment`, `Service` y `Region`.
 
@@ -191,19 +187,19 @@ Secuencia verificada desde la emisión del error en la instancia hasta la notifi
 
 ---
 
-### 6.3 Alarmas, notificaciones y umbrales
+### 5.3 Alarmas, notificaciones y umbrales
 
 #### Diferencia conceptual aplicada en el diseño
 * **Métrica:** medición numérica cruda recolectada en el tiempo (ej.: `EventosIncidente` en eventos/min o porcentaje de respuestas 5xx).
 * **SLO (Service Level Objective):** meta interna de confiabilidad acordada para proteger el SLA con el cliente (ej.: mantener los errores 5xx `<= 1 %` por minuto y la latencia p95 `<= 1 s`).
-* **Umbral de alerta:** valor límite evaluado sobre una métrica durante una ventana específica que dispara una notificación o cambio visual antes o al momento de violar el SLO (ej.: `>= 12 eventos/min` en CloudWatch o `> 5 %` crítico en Grafana).
+* **Umbral de alerta:** valor límite evaluado sobre una métrica durante una ventana específica que dispara una notificación o cambio visual antes o al momento de violar el SLO (ej.: `>= 12 eventos/min` en CloudWatch o `> 1 %` Firing en Grafana, con criticidad visual roja `> 5 %`).
 
 #### Matriz de umbrales fundamentados en línea base y SLA/SLO
 
 | Alarma / Regla | Plataforma | Línea base normal | Umbral configurado | Fundamento técnico (SLA/SLO) |
 |---|---|---|---|---|
 | `alarma-errores-incidente-eft` | CloudWatch → SNS (`Alertas-Criticas-SRE`) | `~6 errores/min` (`0,5 %` de `1.200 req/min`) | `>= 12 eventos/min` (periodo `60 s`, 1 evaluación) | Coincide exactamente con el **SLO de `1 %` de errores 5xx** a `20 RPS`, eliminando falsos positivos del ruido base y reduciendo el MTTD de 7 min a `< 2 min`. |
-| Regla de alerta de errores clínicos (`Firing`) | Grafana (Dashboard Negocio) | `~0,5 %` fallos (`~99,5 %` disponibilidad) | Advertencia visual `1 %` (amarillo); alerta **`Firing` en `> 5 %`** (rojo) | Avisa visualmente al equipo desde la violación del SLO (`1 %`) y escala a alerta crítica `Firing` cuando la tasa de fallo compromete severamente el presupuesto de error mensual (`432 min/mes`). |
+| Regla de alerta de errores clínicos (`Firing`) | Grafana (Dashboard Negocio) | `~0,5 %` fallos (`~99,5 %` disponibilidad) | Alerta **`Firing` en `> 1 %`** (SLO); semaforización amarilla `1–5 %` y roja crítica `> 5 %` | Alineada al SLO de `1 %` para disparar la regla visual `Firing` apenas se supera el límite permitido, escalando el tablero a rojo crítico sobre `5 %` cuando se compromete severamente el presupuesto de error mensual (`432 min/mes`). |
 | `alarma-costo-eft` | CloudWatch → SNS (`Alertas-Criticas-SRE`) | `~$24 USD/día` en RDS Producción (`~$1,00/h`) | Presupuesto diario (`presupuesto mensual ÷ 30`, periodo `86.400 s`) + líneas visuales `$1,50/h` y `$1,86/h` | Detecta de forma preventiva desvíos financieros diarios y anomalías horarias como el pico de `$3,20/h` registrado en RDS el 29/11. |
 
 #### Evidencias de disparo de alertas
@@ -214,7 +210,7 @@ Secuencia verificada desde la emisión del error en la instancia hasta la notifi
 
 ---
 
-### 6.4 Estrategia FinOps
+### 5.4 Estrategia FinOps
 
 > **Declaración de alcance del laboratorio:** El rol de ejecución de AWS Academy (`LabRole`) restringe el acceso a AWS Billing y Cost Explorer. Por ello, el monitoreo de consumo utiliza la telemetría estandarizada inyectada en CloudWatch (`FinOpsLab/Costos`), la atribución se audita mediante `resourcegroupstaggingapi` en AWS CloudShell y el análisis financiero se fundamenta en tarifas públicas On-Demand vigentes de AWS en `us-east-1`.
 
@@ -256,7 +252,7 @@ El **100 % de los recursos desplegados** (instancia EC2 `i-01594f2a4cec76eab`, v
 
 ---
 
-### 6.5 Evidencias dinámicas y dashboards exportados
+### 5.5 Evidencias dinámicas y dashboards exportados
 
 Los tres dashboards de Grafana fueron exportados en formato JSON y validados en tiempo real frente al incidente simulado y a la serie histórica de 13 días de FinOps:
 
@@ -268,7 +264,7 @@ Los tres dashboards de Grafana fueron exportados en formato JSON y validados en 
 
 ---
 
-### 6.6 Requisitos mínimos de los dashboards
+### 5.6 Requisitos mínimos de los dashboards
 
 | Dashboard | Cantidad de paneles (`>= 3`) | Tipos de visualización distintos | Lenguaje adaptado a la audiencia | Gráficos autoexplicativos | Semaforización basada en SLA/SLO (`Absolute`) |
 |---|---|---|---|---|---|
@@ -278,7 +274,7 @@ Los tres dashboards de Grafana fueron exportados en formato JSON y validados en 
 
 ---
 
-### 6.7 Justificación de la arquitectura y correlación entre capas
+### 5.7 Justificación de la arquitectura y correlación entre capas
 
 El detalle completo de decisiones tecnológicas, supuestos de costos, umbrales y matriz de riesgos se documenta en [`justificacion-arquitectura.md`](justificacion-arquitectura.md).
 
@@ -286,7 +282,7 @@ El detalle completo de decisiones tecnológicas, supuestos de costos, umbrales y
 
 ---
 
-## 7. Conclusiones
+## 6. Conclusiones
 
 La arquitectura implementada cierra de forma definitiva la brecha de visibilidad expuesta en el post-mortem de Clínica NovaSalud. Si este sistema hubiese estado operativo durante el incidente de Nivel 1, las gráficas de Prometheus habrían expuesto la fuga de descriptores de archivo y el aumento de latencia p95 en los primeros segundos posteriores al minuto 3, y la alarma de CloudWatch (`>= 12 errores/min`) habría despachado el correo SNS al equipo SRE antes del minuto 5 —al menos dos minutos antes de que el primer paciente llamara a soporte en el minuto 7— permitiendo ejecutar el reinicio controlado de manera temprana y contener la pérdida económica y el deterioro del SLA de `99 %`.
 
